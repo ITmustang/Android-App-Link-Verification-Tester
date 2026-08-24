@@ -1,6 +1,8 @@
 import argparse
 import os
-from deeplink_analyser import APKTOOL_PATH
+import shutil
+import subprocess
+import tempfile
 import helpers.get_schemes
 import helpers.adb
 import helpers.console
@@ -27,19 +29,19 @@ def get_parsed_args():
                         dest='apk',
                         required=False,
                         metavar="FILE",
-    					type=lambda x: helpers.setup.is_valid_file(parser, x),
+                        type=lambda x: helpers.setup.is_valid_file(parser, x),
                         help='Path to the APK (required for `verify-applinks` operation mode)')
     parser.add_argument('-m', '--manifest',
                         dest="manifest",
                         required=False,
                         metavar="FILE",
-    					type=lambda x: helpers.setup.is_valid_file(parser, x),
+                        type=lambda x: helpers.setup.is_valid_file(parser, x),
                         help='Path to the AndroidManifest.xml file')
     parser.add_argument('-s', '--strings',
                         dest="strings",
                         required=False,
                         metavar="FILE",
-    					type=lambda x: helpers.setup.is_valid_file(parser, x),
+                        type=lambda x: helpers.setup.is_valid_file(parser, x),
                         help='Path to the strings.xml file')
     parser.add_argument('-op', '--operation-mode',
                         dest='op',
@@ -49,7 +51,7 @@ def get_parsed_args():
     parser.add_argument('-p', '--package',
                         dest="package",
                         required=False,
-    					type=str,
+                        type=str,
                         help='Package identifier, e.g.: "com.myorg.appname" (required for some operation modes)')
     parser.add_argument('-v', '--verbose',
                         dest='verbose',
@@ -93,4 +95,12 @@ def get_parsed_args():
     return args
 
 def decompile_apk(apk):
-    os.system(f'{APKTOOL_PATH} d {apk}')
+    apktool = shutil.which('apktool')
+    if apktool is None:
+        helpers.console.write_to_console('apktool not found in PATH', helpers.console.BColors.FAIL)
+        exit(1)
+    tmpdir = tempfile.mkdtemp(prefix='apktool_')
+
+    # Add -s to not decompile sources, which is faster and we don't need them
+    subprocess.run([apktool, 'd', apk, '-o', tmpdir, '-f', '-s'], check=True)
+    return tmpdir
