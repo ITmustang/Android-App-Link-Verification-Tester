@@ -18,7 +18,7 @@ def get_schemes(strings, manifest):
     strings = {d['name']: d.text for d in strings_xml.find_all('string', {'name': True})}
 
     raw_manifest = manifest.read()
-    raw_manifest = re.sub('"@string\/(?P<string_name>[^"]+)"', lambda g: '"{}"'.format(strings.get(g.group('string_name'), 'UNKNOWN_STRING')), raw_manifest)
+    raw_manifest = re.sub(r'"@string\/(?P<string_name>[^"]+)"', lambda g: '"{}"'.format(strings.get(g.group('string_name'), 'UNKNOWN_STRING')), raw_manifest)
     manifest_xml = BeautifulSoup(raw_manifest, 'xml')
 
     activity_handlers = {}
